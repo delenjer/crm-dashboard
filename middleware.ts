@@ -1,39 +1,50 @@
+import { auth } from '@/lib/auth'
 import { NextResponse } from 'next/server'
-import type { NextRequest } from 'next/server'
 
-export function middleware(request: NextRequest) {
-  // 1. Отримуємо сесійний кук
-  const token = request.cookies.get('session-token')?.value
-  const { pathname } = request.nextUrl
+export default auth((request) => {
+  const { pathname, search } = request.nextUrl
+  const isLoggedIn = Boolean(request.auth?.user)
 
-  // 2. Визначаємо захищені роути
-  const isDashboardRoute = pathname.startsWith('/dashboard') || pathname.startsWith('/projects')
-  const isAuthRoute = pathname === '/login' || pathname === '/register'
+  const isProtectedRoute =
+    pathname.startsWith('/dashboard') ||
+    pathname.startsWith('/projects')
 
-  // 3. Якщо користувач НАМАГАЄТЬСЯ зайти на dashboard БЕЗ токена -> редірект на /login
-  if (isDashboardRoute && !token) {
-    const loginUrl = new URL('/login', request.url)
-    // Зберігаємо початковий URL, щоб повернути користувача після логіну
-    loginUrl.searchParams.set('callbackUrl', pathname)
+  const isAuthRoute =
+    pathname === '/login' ||
+    pathname === '/register'
+
+  if (isProtectedRoute && !isLoggedIn) {
+    const loginUrl = new URL('/login', request.nextUrl)
+
+    // Зберігаємо і pathname, і query-параметри.
+    loginUrl.searchParams.set('callbackUrl', `${pathname}${search}`)
+
     return NextResponse.redirect(loginUrl)
   }
 
-  // 4. Якщо АВТОРИЗОВАНИЙ користувач іде на /login -> редірект на /
-  if (isAuthRoute && token) {
-    return NextResponse.redirect(new URL('/', request.url))
+  if (isAuthRoute && isLoggedIn) {
+    const callbackUrl =
+      request.nextUrl.searchParams.get('callbackUrl') ?? '/'
+
+    return NextResponse.redirect(
+      new URL(getSafeCallbackUrl(callbackUrl), request.nextUrl),
+    )
   }
 
-  // 5. Пропускаємо запит далі
   return NextResponse.next()
+})
+
+function getSafeCallbackUrl(value: string): string {
+  // Дозволяємо тільки внутрішні URL.
+  if (!value.startsWith('/') || value.startsWith('//')) {
+    return '/'
+  }
+
+  return value
 }
 
-// 6. Config Matcher — вказує, для яких URL викликати Middleware
 export const config = {
   matcher: [
-    /*
-     * Збігається з усіма шляхами, КРІМ:
-     * - api routes (_next/static, _next/image, favicon.ico, public файли)
-     */
-    '/((?!api|_next/static|_next/image|favicon.ico).*)',
+    '/((?!api|_next/static|_next/image|favicon.ico|.*\\..*).*)',
   ],
 }

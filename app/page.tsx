@@ -13,10 +13,10 @@ export default async function HomePage() {
   })
 
   return (
-    <main className="max-w-4xl mx-auto p-8">
+    <main className="max-w-5xl mx-auto p-8">
       <h1 className="text-3xl font-bold mb-6">CRM Dashboard — Проєкти</h1>
 
-      <div className="grid gap-4">
+      <div className="grid grid-cols-2 gap-4">
         {projects.map((project) => (
           <div key={project.id} className="border p-4 rounded-lg shadow-sm bg-white">
             <h2 className="text-xl font-semibold">{project.title}</h2>

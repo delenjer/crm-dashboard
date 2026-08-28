@@ -1,10 +1,14 @@
 import { auth, signOut } from '@/lib/auth'
+import {Login} from '@/app/components/Login/Login';
+import { redirect } from 'next/navigation'
 
 export default async function DashboardPage() {
   const session = await auth()
 
+  console.log(session, 'session')
+
   if (!session?.user) {
-    return <div>Будь ласка, увійдіть у систему</div>
+    redirect('/login?callbackUrl=/dashboard')
   }
 
   return (
@@ -16,7 +20,10 @@ export default async function DashboardPage() {
       <form
         action={async () => {
           'use server'
-          await signOut()
+
+          await signOut({
+            redirectTo: '/login',
+          })
         }}
       >
         <button type="submit" className="bg-red-500 text-white px-4 py-2 rounded">

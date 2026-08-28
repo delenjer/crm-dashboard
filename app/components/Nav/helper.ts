@@ -1,0 +1,1 @@
+export const navList: string[] = ['Home', 'Dashboard', 'Projects'];
